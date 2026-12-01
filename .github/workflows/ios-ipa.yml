@@ -18,12 +18,15 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      # Expo SDK 58 (expo-modules-jsi) cần trình biên dịch Swift của Xcode 27: Xcode 26.x báo lỗi
+      # "sending 'slot' risks causing data races" và không biết nhóm cảnh báo NoUsage. Lấy Xcode mới nhất có trên máy.
+      - run: ls -d /Applications/Xcode*.app
       - uses: maxim-lobanov/setup-xcode@v1
-        with: { xcode-version: latest-stable }
+        with: { xcode-version: latest }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
