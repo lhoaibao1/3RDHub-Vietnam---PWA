@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      # Expo SDK 58 (expo-modules-jsi) cần trình biên dịch Swift của Xcode 27: Xcode 26.x báo lỗi
-      # "sending 'slot' risks causing data races" và không biết nhóm cảnh báo NoUsage. Lấy Xcode mới nhất có trên máy.
+      # Expo SDK 58 (expo-modules-jsi) không build được với Xcode 26.3 ("sending 'slot' risks causing data races");
+      # Xcode 26.6 trên macos-26 build được (2026-12-01). Lấy Xcode mới nhất có trên máy.
       - run: ls -d /Applications/Xcode*.app
       - uses: maxim-lobanov/setup-xcode@v1
         with: { xcode-version: latest }
