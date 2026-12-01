@@ -4,11 +4,11 @@ import { Pressable } from "../../src/press"
 import { Text, TextInput } from "../../src/text"
 import { useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
-import { countsForCommission, kycOf, memberState, type Member, useMembers, useOrders } from "../../src/hooks"
+import { countsForCommission, kycOf, memberState, type Member, useCan, useMembers, useOrders } from "../../src/hooks"
 import { num, vnd } from "../../src/format"
 import { FilterButton, PickerSheet } from "../../src/sheet"
 import { Avatar, Empty, ErrorBox, Loading, t, PullRefresh } from "../../src/ui"
-import { Glass, Pager, TopBar, tap, usePager } from "../../src/chrome"
+import { Glass, GlassButton, Pager, TopBar, tap, usePager } from "../../src/chrome"
 import { shadow } from "../../src/theme"
 import { sheet } from "../../src/theme"
 
@@ -17,6 +17,8 @@ const SORTS = [{ value: "name", label: "Tên A → Z" }, { value: "new", label: 
 export default function Members() {
   const router = useRouter()
   const q = useMembers()
+  const can = useCan()
+  const add = can("publishers.manage") ? <GlassButton icon="person-add-outline" label="Thêm thành viên" onPress={() => router.push("/members/new")} /> : undefined
   const orders = useOrders()
   const [term, setTerm] = useState("")
   const [role, setRole] = useState("")
@@ -78,7 +80,7 @@ export default function Members() {
   )
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <TopBar title="Thành viên" />
+      <TopBar title="Thành viên" right={add} />
       <FlatList showsVerticalScrollIndicator={false}
         ref={list}
         data={pg.rows}

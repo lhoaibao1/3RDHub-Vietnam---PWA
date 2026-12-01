@@ -109,6 +109,8 @@ export default function Account() {
         ]} />
         <Group title="Kinh doanh" items={[
           { icon: "link", color: t.gold, label: "Link giới thiệu của tôi", onPress: () => router.push("/links") },
+          ...(me.data?.can_refer ? [{ icon: "person-add" as const, color: "#2563EB", label: "Mời CTV (link đăng ký)", onPress: () => router.push("/referral") }] : []),
+          ...(can("publishers.manage") ? [{ icon: "person-add-outline" as const, color: "#DB2777", label: "Thêm thành viên", onPress: () => router.push("/members/new") }] : []),
           { icon: "receipt", color: "#0F766E", label: "Đơn hàng", onPress: () => router.push("/(tabs)/orders") },
           ...(can("clicks.read") ? [{ icon: "analytics" as const, color: "#2563EB", label: "Báo cáo click", onPress: () => router.push("/clicks") }] : []),
           ...(lost.on ? [{ icon: "alert-circle" as const, color: "#B45309", label: "Báo đơn thất lạc", value: lost.data?.length ? `${lost.data.length} phiếu` : "", onPress: () => router.push("/lost") }] : []),

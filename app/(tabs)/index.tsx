@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query"
 import { abs, api } from "../../src/api"
 import { useAuth } from "../../src/auth"
 import { BrandLogo } from "../../src/brand"
-import { useCampaigns, useCan, useKycAdmin, useLost, useMembers, useUnread } from "../../src/hooks"
+import { useCampaigns, useCan, useKycAdmin, useLost, useMe, useMembers, useUnread } from "../../src/hooks"
 import { Glass, tap, useOwnScroll } from "../../src/chrome"
 import { PromoPopup } from "../../src/promo"
 import { compact, num, vnd, when } from "../../src/format"
@@ -52,6 +52,7 @@ export default function Home() {
   const banners = useQuery({ queryKey: ["banners"], queryFn: () => api<{ data: Banner[] }>("/api/v1/catalog-banners").then((r) => r.data ?? []) })
   const camps = useCampaigns()
   const members = useMembers()
+  const me = useMe()
   const can = useCan()
   const lost = useLost()
   const kyc = useKycAdmin()
@@ -137,6 +138,7 @@ export default function Home() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {[
             { icon: "link", label: "Link của tôi", to: "/links", on: true },
+            { icon: "person-add", label: "Mời CTV", to: "/referral", on: !!me.data?.can_refer },
             { icon: "analytics", label: "Báo cáo click", to: "/clicks", on: can("clicks.read") },
             { icon: "alert-circle", label: "Đơn thất lạc", to: "/lost", on: lost.on },
             { icon: "people", label: "Thành viên", to: "/members", on: members.on },
