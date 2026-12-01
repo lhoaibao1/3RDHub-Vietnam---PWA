@@ -40,6 +40,9 @@ asks for "đẩy prod iOS".
 - **Android** — `.github/workflows/android.yml`: `expo prebuild` + Gradle → APK on GitHub Releases (stable link
   `releases/latest/download/3RDHub-Vietnam.apk`). The workflow turns Expo Updates off and bumps `versionCode`; the
   APK is debug-signed (fine for sideloading, not for Play).
+- **iOS .ipa (sideload)** — `.github/workflows/ios-ipa.yml`: unsigned .ipa on a prerelease `ios-N` (owner signs and
+  installs it with 3uTools; free Apple ID = 7 days). Runs on pushes to `claude/upbeat-babbage-whfiod` or Run workflow,
+  not on the release branch (macOS minutes). Expo Updates off, `aps-environment` stripped (free IDs cannot sign push).
 - **Web PWA** — `.github/workflows/pwa.yml`: `npm run build:pwa` (`scripts/build-pwa.mjs`: Expo web export +
   manifest / service worker injected into `index.html`) → `3RDHub-Vietnam-pwa.zip` on a non-latest release. It is not
   deployed anywhere; the owner places it behind the HUB nginx (`pwa/README.md`). On web the API base is same-origin
