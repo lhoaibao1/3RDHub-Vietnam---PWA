@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { AiFab } from "../../src/aifab"
 import { Dimensions, Linking, ScrollView, StyleSheet, View } from "react-native"
 import { Pressable } from "../../src/press"
 import { Text } from "../../src/text"
@@ -11,7 +12,7 @@ import { useQuery } from "@tanstack/react-query"
 import { abs, api } from "../../src/api"
 import { useAuth } from "../../src/auth"
 import { BrandLogo } from "../../src/brand"
-import { useAiStatus, useCampaigns, useCan, useKycAdmin, useLost, useMe, useMembers, useUnread } from "../../src/hooks"
+import { useCampaigns, useCan, useKycAdmin, useLost, useMe, useMembers, useUnread } from "../../src/hooks"
 import { Glass, tap, useOwnScroll } from "../../src/chrome"
 import { PromoPopup } from "../../src/promo"
 import { compact, num, vnd, when } from "../../src/format"
@@ -53,7 +54,6 @@ export default function Home() {
   const camps = useCampaigns()
   const members = useMembers()
   const me = useMe()
-  const ai = useAiStatus()
   const can = useCan()
   const lost = useLost()
   const kyc = useKycAdmin()
@@ -76,6 +76,7 @@ export default function Home() {
   }
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" {...keep} style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 110 }} refreshControl={<PullRefresh run={refresh} />}>
       <LinearGradient colors={[t.brand, t.brand2]} style={[s.hero, { paddingTop: insets.top + 12 }]}>
         <View style={s.heroTop}>
@@ -138,7 +139,6 @@ export default function Home() {
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {[
-            { icon: "sparkles", label: "Trợ lý AI", to: "/ai", on: !!(ai.data?.enabled && ai.data?.configured) },
             { icon: "link", label: "Link của tôi", to: "/links", on: true },
             { icon: "person-add", label: "Mời CTV", to: "/referral", on: !!me.data?.can_refer },
             { icon: "analytics", label: "Báo cáo click", to: "/clicks", on: can("clicks.read") },
@@ -200,6 +200,8 @@ export default function Home() {
       <RangeSheet open={pick} value={range} onPick={setRange} onClose={() => setPick(false)} />
       <PromoPopup />
     </ScrollView>
+      <AiFab />
+    </View>
   )
 }
 const s = sheet(() => StyleSheet.create({

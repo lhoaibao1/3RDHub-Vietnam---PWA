@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { AiFab } from "../../src/aifab"
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from "react-native"
 import { Pressable } from "../../src/press"
 import { Ionicons } from "@expo/vector-icons"
@@ -159,6 +160,7 @@ export default function WalletScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <AiFab />
     </View>
   )
 }

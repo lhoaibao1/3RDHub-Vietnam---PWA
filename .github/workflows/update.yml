@@ -23,3 +23,22 @@ jobs:
           EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
           EXPO_PUBLIC_BUILD_AT: ${{ github.event.head_commit.timestamp }}
       - run: eas channel:edit preview --branch preview --non-interactive || true
+
+  # Bản cài thật (APK): Android nhận mọi lần đẩy code qua mạng, không phải tải APK mới (kênh "app").
+  native-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - uses: expo/expo-github-action@v8
+        with: { eas-version: latest, token: "${{ secrets.EXPO_TOKEN }}" }
+      - run: node scripts/native-config.mjs
+      - run: eas channel:create app --non-interactive || true
+      - run: eas update --branch app --platform android --message "${{ github.sha }}" --non-interactive
+        env:
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+          EXPO_PUBLIC_BUILD_AT: ${{ github.event.head_commit.timestamp }}
+      - run: eas channel:edit app --branch app --non-interactive || true

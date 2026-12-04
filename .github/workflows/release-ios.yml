@@ -26,3 +26,10 @@ jobs:
         env:
           EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
       - run: eas channel:edit production --branch production --non-interactive || true
+      # Bản .ipa đã cài (kênh "app") cũng nhận bản production này qua mạng.
+      - run: node scripts/native-config.mjs
+      - run: eas channel:create app --non-interactive || true
+      - run: eas update --branch app --platform ios --message "Prod ${{ github.sha }} ${{ inputs.note }}" --non-interactive
+        env:
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+      - run: eas channel:edit app --branch app --non-interactive || true

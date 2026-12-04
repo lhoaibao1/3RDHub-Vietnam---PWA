@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { AiFab } from "../../src/aifab"
 import { FlatList, ScrollView, StyleSheet, View } from "react-native"
 import { Pressable } from "../../src/press"
 import { Text, TextInput } from "../../src/text"
@@ -151,6 +152,7 @@ export default function Orders() {
       <PickerSheet open={sheet === "team"} title="Nhóm" options={[{ value: "", label: "Mọi nhóm" }, ...teams.map((x) => ({ value: x, label: x }))]} value={team} onPick={setTeam} onClose={() => setSheet("")} />
       <PickerSheet open={sheet === "member"} title="Thành viên" options={memberOpts} value={member} onPick={setMember} onClose={() => setSheet("")} />
       <PickerSheet open={sheet === "sort"} title="Sắp xếp" options={SORTS} value={sort} onPick={setSort} onClose={() => setSheet("")} />
+      <AiFab />
     </View>
   )
 }

@@ -3,7 +3,8 @@ import { ActivityIndicator, Alert, Animated, Dimensions, KeyboardAvoidingView, P
 import { Pressable } from "../src/press"
 import { Text, TextInput } from "../src/text"
 import { useRouter } from "expo-router"
-import { Ionicons } from "@expo/vector-icons"
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons"
+import { L } from "../src/i18n"
 import { LinearGradient } from "expo-linear-gradient"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { QuickPrefs } from "../src/quickprefs"
@@ -71,6 +72,8 @@ export default function Login() {
   }
   // Nút Face ID luôn có trên màn đăng nhập (owner, 2026-12-04: "icon login bằng Face ID không có, trống trơn").
   // Chưa bật thì giải thích và bật ngay sau lần đăng nhập mật khẩu này. Không bao giờ tự hỏi Face ID khi chưa bấm.
+  const face = bio ? bio.icon === "scan-outline" : Platform.OS === "ios"
+  const bioName = bio?.available ? (bio.label === "vân tay" ? "vân tay" : bio.label) : face ? "Face ID" : "vân tay"
   const bioTap = () => {
     tap()
     if (bioOn) { void withBio(); return }
@@ -138,15 +141,14 @@ export default function Login() {
               </>
             )}
             {error ? <View style={s.err}><Ionicons name="alert-circle" size={16} color={t.bad} /><Text style={{ color: t.bad, flex: 1 }}>{error}</Text></View> : null}
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><Button label={ticket ? "Xác nhận" : "Đăng nhập"} onPress={submit} busy={busy === "pass"} disabled={!!busy || (ticket ? !code : !email || !password)} /></View>
-              {!ticket && Platform.OS !== "web" ? (
-                <Pressable onPress={bioTap} disabled={!!busy} accessibilityLabel={`Đăng nhập bằng ${bio?.label ?? "Face ID"}`} style={({ pressed }) => [s.bio, bioOn && { backgroundColor: t.navySoft, borderColor: t.navy }, pressed && { opacity: 0.7 }]}>
-                  {busy === "bio" ? <ActivityIndicator color={t.navy} /> : <Ionicons name={bio?.icon ?? (Platform.OS === "ios" ? "scan-outline" : "finger-print-outline")} size={26} color={t.navy} />}
-                </Pressable>
-              ) : null}
-            </View>
-            {!ticket && bioOn && bio ? <Text style={{ color: t.sub, fontSize: 12, textAlign: "center", marginTop: -4 }}>Bấm biểu tượng {bio.label} để đăng nhập nhanh</Text> : null}
+            <Button label={ticket ? "Xác nhận" : "Đăng nhập"} onPress={submit} busy={busy === "pass"} disabled={!!busy || (ticket ? !code : !email || !password)} />
+            {!ticket && Platform.OS !== "web" ? (
+              // Nút rõ ràng, có chữ (owner, 2026-12-04: icon Face ID "trống trơn"): biểu tượng khuôn mặt trên iOS, vân tay trên Android.
+              <Pressable onPress={bioTap} disabled={!!busy} style={({ pressed }) => [s.prov, s.bioBtn, pressed && { backgroundColor: t.navySoft }]}>
+                {busy === "bio" ? <ActivityIndicator color={t.navy} /> : <MaterialCommunityIcons name={face ? "face-recognition" : "fingerprint"} size={24} color={t.navy} />}
+                <Text style={{ fontWeight: "800", color: t.navy }}>{L(`Đăng nhập bằng ${bioName}`)}</Text>
+              </Pressable>
+            ) : null}
             {!ticket && wantBio && !bioOn ? <Text style={{ color: t.navy, fontSize: 12, textAlign: "center", marginTop: -4 }}>Đăng nhập bằng mật khẩu, app sẽ bật {bio?.label ?? "Face ID"} cho lần sau.</Text> : null}
             {ticket ? <Pressable onPress={() => { setTicket(""); setCode("") }}><Text style={[s.link, { textAlign: "center" }]}>Quay lại</Text></Pressable> : providers.length ? (
               <>
@@ -180,6 +182,6 @@ const s = sheet(() => StyleSheet.create({
   err: { flexDirection: "row", gap: 6, alignItems: "center", backgroundColor: t.badSoft, borderRadius: 10, padding: 10 },
   or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 2 },
   orLine: { flex: 1, height: 1, backgroundColor: t.line },
-  bio: { width: 54, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: 1.5, borderColor: t.line, backgroundColor: t.bg },
+  bioBtn: { borderColor: t.navy, borderWidth: 1.5, backgroundColor: t.bg },
   prov: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: t.line, borderRadius: 14, paddingVertical: 13 },
 }))

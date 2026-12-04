@@ -731,4 +731,6 @@ export const EN: Record<string, string> = {
   "Trợ lý Ember": "Ember assistant",
   "Phiên đăng nhập đã hết hạn do lâu không dùng. Đăng nhập lại để tiếp tục.": "Your session expired after a period of inactivity. Sign in again to continue.",
   "Ảnh bằng chứng": "Evidence photos",
+  "Đăng nhập bằng Face ID": "Sign in with Face ID",
+  "Đăng nhập bằng vân tay": "Sign in with fingerprint",
 }

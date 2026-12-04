@@ -38,11 +38,16 @@ asks for "đẩy prod iOS".
   Expo Go work on iOS; Face ID falls back to the device passcode there; the home-screen icon/name are Expo Go's.
   Do not change `version` in `app.json` (`runtimeVersion` follows it and the fixed link pins `1.0.0`).
 - **Android** — `.github/workflows/android.yml`: `expo prebuild` + Gradle → APK on GitHub Releases (stable link
-  `releases/latest/download/3RDHub-Vietnam.apk`). The workflow turns Expo Updates off and bumps `versionCode`; the
-  APK is debug-signed (fine for sideloading, not for Play).
+  `releases/latest/download/3RDHub-Vietnam.apk`). The APK is debug-signed (fine for sideloading, not for Play).
+- **Over-the-air updates for installed builds (owner, 2026-12-04)** — APK and .ipa builds run
+  `scripts/native-config.mjs`: Expo Updates on, channel `app`, fixed `runtimeVersion` `NATIVE_RUNTIME` ("native-1").
+  Every push publishes `eas update --branch app --platform android` (`update.yml`, job `native-android`); iOS builds on
+  `app` only get an update from `release-ios.yml` ("đẩy prod iOS"). `src/autoupdate.ts` downloads and reloads on open /
+  foreground. Adding or changing a native module or upgrading the SDK needs `NATIVE_RUNTIME` bumped and a reinstall.
+  `app.json` itself keeps `appVersion` for Expo Go.
 - **iOS .ipa (sideload)** — `.github/workflows/ios-ipa.yml`: unsigned .ipa on a prerelease `ios-N` (owner signs and
   installs it with 3uTools; free Apple ID = 7 days). Runs on pushes to `claude/upbeat-babbage-whfiod` or Run workflow,
-  not on the release branch (macOS minutes). Expo Updates off, `aps-environment` stripped (free IDs cannot sign push). Needs the newest Xcode (26.3 fails on
+  not on the release branch (macOS minutes). Expo Updates on (channel `app`, see below), `aps-environment` stripped (free IDs cannot sign push). Needs the newest Xcode (26.3 fails on
   expo-modules-jsi; 26.6 on `macos-26` works).
 - **Web PWA** — `.github/workflows/pwa.yml`: `npm run build:pwa` (`scripts/build-pwa.mjs`: Expo web export +
   manifest / service worker injected into `index.html`) → `3RDHub-Vietnam-pwa.zip` on a non-latest release. It is not
@@ -126,8 +131,9 @@ asks for "đẩy prod iOS".
   12 h max), which users see as "login tự văng". `src/auth.tsx`: a 401 is re-checked with `/auth/me` before signing out;
   a network error at start keeps the token (cached user in `hub_me`); `session.expired` makes the login screen explain
   it and prefill the email. 401s on calls with `X-KYC-Token` / `X-Contract-Token` never sign out. The login screen
-  always shows a Face ID / fingerprint button (native); if not enabled yet, tapping it enables it on that password login.
-- **Admin screens (owner, 2026-12-04)** — same APIs as the web: AI assistant Ember `app/ai.tsx` (`/tenant/ai/*`, read
+  always shows a labelled "Đăng nhập bằng Face ID / vân tay" button (native); if not enabled yet, tapping it enables it on that password login.
+- **Admin screens (owner, 2026-12-04)** — same APIs as the web: AI assistant Ember `app/ai.tsx` (opened from the floating
+  `AiFab` button, `src/aifab.tsx`, on every tab) (`/tenant/ai/*`, read
   as JSON or a buffered SSE stream; no voice), permissions `app/permissions.tsx` (rbac.manage), member edit
   `app/members/edit.tsx` (PUT `/publishers/{id}` with the web's exact keys, `leads` resent) and the "Quản trị" group in
   `app/members/[id].tsx` (resend mail, reset link, 2FA reset, KYC exempt, lock, delete), lost-order actions

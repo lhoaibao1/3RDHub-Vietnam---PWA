@@ -31,16 +31,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx tsc --noEmit
-      # Bản cài tay: không dùng Expo Updates (chạy đúng JS đóng trong app), số build tăng theo lần chạy.
-      - name: Cấu hình bản IPA
-        run: |
-          node -e '
-            const fs = require("fs"); const p = "app.json"; const a = JSON.parse(fs.readFileSync(p, "utf8"));
-            a.expo.updates = { ...(a.expo.updates || {}), enabled: false };
-            a.expo.ios.buildNumber = String(process.env.RUN);
-            fs.writeFileSync(p, JSON.stringify(a, null, 2));
-          '
-        env: { RUN: "${{ github.run_number }}" }
+      # Bản cài tay nhận cập nhật qua mạng (kênh "app", scripts/native-config.mjs); bản iOS mới chỉ tới khi chạy
+      # release-ios.yml ("đẩy prod iOS"). Số build tăng theo lần chạy.
+      - run: node scripts/native-config.mjs ${{ github.run_number }}
       - run: npx expo prebuild --platform ios --clean
         env:
           EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}

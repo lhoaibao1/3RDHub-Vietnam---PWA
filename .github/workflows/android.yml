@@ -2,7 +2,7 @@ name: Android APK
 # Mỗi lần đẩy code: build file APK Android và đăng lên GitHub Releases.
 # Link tải cố định (luôn là bản mới nhất):
 #   https://github.com/lhoaibao1/3RDHub-Vietnam---PWA/releases/latest/download/3RDHub-Vietnam.apk
-# APK chạy độc lập, KHÔNG nhận cập nhật qua Expo: muốn bản mới thì tải và cài đè APK mới (giữ nguyên dữ liệu đăng nhập).
+# Từ bản này APK tự cập nhật qua mạng mỗi lần đẩy code (update.yml, kênh "app"); chỉ cài lại khi đổi phần native.
 on:
   push:
     branches: [main, claude/nifty-wozniak-y6il87]
@@ -28,17 +28,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npx tsc --noEmit
-      # Bản APK không dùng Expo Updates; versionCode tăng theo số lần build để cài đè được bản cũ.
-      - name: Cấu hình bản APK
-        run: |
-          node -e '
-            const fs = require("fs"); const p = "app.json"; const a = JSON.parse(fs.readFileSync(p, "utf8"));
-            a.expo.updates = { ...(a.expo.updates || {}), enabled: false };
-            a.expo.android.versionCode = Number(process.env.RUN);
-            a.expo.version = a.expo.version.split(".").slice(0, 2).join(".") + "." + process.env.RUN;
-            fs.writeFileSync(p, JSON.stringify(a, null, 2));
-          '
-        env: { RUN: "${{ github.run_number }}" }
+      # Bản APK nhận cập nhật qua mạng (kênh "app", scripts/native-config.mjs); versionCode tăng theo số lần build.
+      - run: node scripts/native-config.mjs ${{ github.run_number }}
       - run: npx expo prebuild --platform android --no-install --clean
         env:
           EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}

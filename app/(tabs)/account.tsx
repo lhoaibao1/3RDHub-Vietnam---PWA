@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { AiFab } from "../../src/aifab"
 import { Alert, Linking, ScrollView, StyleSheet, View, Platform } from "react-native"
 import { Pressable } from "../../src/press"
 import { Text } from "../../src/text"
@@ -75,6 +76,7 @@ export default function Account() {
   const askLogout = () => Alert.alert("Đăng xuất", "Bạn có chắc muốn đăng xuất?", [{ text: "Hủy", style: "cancel" }, { text: "Đăng xuất", style: "destructive", onPress: () => void logout() }])
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" {...keep} style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 110 }}>
       <LinearGradient colors={[t.brand, t.brand2]} style={[s.hero, { paddingTop: insets.top + 58 }]}>
         <NetworkBg />
@@ -158,6 +160,8 @@ export default function Account() {
         </View>
       </View>
     </ScrollView>
+      <AiFab />
+    </View>
   )
 }
 const s = sheet(() => StyleSheet.create({

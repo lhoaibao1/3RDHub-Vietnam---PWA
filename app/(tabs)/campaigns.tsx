@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { AiFab } from "../../src/aifab"
 import { Dimensions, FlatList, ScrollView, StyleSheet, View } from "react-native"
 import { Pressable } from "../../src/press"
 import { Text, TextInput } from "../../src/text"
@@ -138,6 +139,7 @@ export default function Campaigns() {
       />
       <PickerSheet open={sheet === "cat"} title="Ngành hàng" options={[{ value: "", label: "Mọi ngành hàng" }, ...cats.map(([c, n]) => ({ value: c, label: c, sub: `${n} chiến dịch` }))]} value={cat} onPick={setCat} onClose={() => setSheet("")} />
       <PickerSheet open={sheet === "sort"} title="Sắp xếp" options={SORTS} value={sort} onPick={setSort} onClose={() => setSheet("")} />
+      <AiFab />
     </View>
   )
 }
