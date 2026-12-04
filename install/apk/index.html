@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tải 3RDHub Vietnam cho Android</title>
+<meta name="description" content="Ứng dụng 3RDHub Vietnam cho cộng tác viên: chiến dịch, đơn hàng, hoa hồng và rút tiền ngay trên điện thoại.">
+<meta name="theme-color" content="#0B2A6F">
+<meta property="og:title" content="Tải app 3RDHub Vietnam cho Android">
+<meta property="og:description" content="Theo dõi chiến dịch, đơn hàng và hoa hồng mọi lúc.">
+<meta property="og:image" content="icon.png">
+<base href="/install/app/android/">
+<link rel="icon" href="icon.png">
+<!-- Trang tải app Android (owner, 2026-12-04): https://3rdhubvietnam.tech/install/app/android
+     Phục vụ bởi nginx trên VPS; file APK, icon, logo và info.json do /opt/3rdhub-apk/sync.sh lấy từ GitHub. -->
+<style>
+  :root {
+    --navy: #0B2A6F; --navy2: #163A8C; --gold: #FF6A2B;
+    --bg: #F4F6FB; --card: #FFFFFF; --text: #0F1B3D; --sub: #6B7690; --line: #E4E8F1; --soft: #E6ECF8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0A1020; --card: #141C30; --text: #E9EDF7; --sub: #94A0B8; --line: #273350; --soft: #1D2944; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .hero { background: linear-gradient(160deg, var(--navy), var(--navy2)); color: #fff; padding: calc(28px + env(safe-area-inset-top)) 20px 92px; border-radius: 0 0 32px 32px; position: relative; overflow: hidden; }
+  .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.12); }
+  .hero::before { width: 260px; height: 260px; top: -90px; right: -90px; }
+  .hero::after { width: 170px; height: 170px; bottom: -60px; left: -60px; border-color: rgba(255,106,43,.35); }
+  .logo { height: 30px; display: block; margin: 0 auto; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px; }
+  .card { background: var(--card); border-radius: 24px; padding: 22px 20px; margin-top: -64px; position: relative; box-shadow: 0 10px 30px rgba(11,42,111,.12); }
+  .app { display: flex; gap: 16px; align-items: center; }
+  .icon { width: 84px; height: 84px; border-radius: 20px; flex: none; box-shadow: 0 6px 16px rgba(11,42,111,.2); }
+  .name { font-size: 22px; font-weight: 800; margin: 0; }
+  .by { color: var(--sub); font-size: 14px; margin: 4px 0 0; }
+  .meta { display: flex; margin: 18px 0 4px; border: 1px solid var(--line); border-radius: 14px; }
+  .meta div { flex: 1; text-align: center; padding: 10px 4px; }
+  .meta div + div { border-left: 1px solid var(--line); }
+  .meta b { display: block; font-size: 15px; }
+  .meta span { color: var(--sub); font-size: 12px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 16px; padding: 16px; border: 0; border-radius: 16px; background: var(--gold); color: #fff; font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 8px 20px rgba(255,106,43,.35); }
+  .btn:active { transform: scale(.98); }
+  .btn svg { width: 22px; height: 22px; }
+  .hint { color: var(--sub); font-size: 13px; text-align: center; margin: 10px 0 0; }
+  .note { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 14px; line-height: 1.5; }
+  .note.on { display: block; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--sub); margin: 26px 6px 10px; }
+  .box { background: var(--card); border-radius: 20px; padding: 6px 16px; }
+  .row { display: flex; gap: 12px; padding: 12px 0; align-items: flex-start; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--navy); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { .num { color: #8FB0FF; } }
+  .row p { margin: 3px 0 0; font-size: 15px; line-height: 1.45; }
+  .row small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
+  .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feat div { background: var(--card); border-radius: 16px; padding: 14px; font-size: 14px; line-height: 1.4; }
+  .feat b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .qr { display: none; text-align: center; }
+  .qr.on { display: block; }
+  .qr #code { display: inline-block; padding: 12px; background: #fff; border-radius: 16px; margin-top: 4px; }
+  footer { color: var(--sub); font-size: 12px; text-align: center; padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); line-height: 1.6; }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <img class="logo" src="logo-white.png" alt="3RDHub Vietnam">
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="app">
+        <img class="icon" src="icon.png" alt="">
+        <div>
+          <h1 class="name">3RDHub Vietnam</h1>
+          <p class="by">Ứng dụng cho cộng tác viên 3RDHub</p>
+        </div>
+      </div>
+      <div class="meta">
+        <div><b id="ver">Mới nhất</b><span>Phiên bản</span></div>
+        <div><b id="size">~ 65 MB</b><span>Dung lượng</span></div>
+        <div><b>Android</b><span>Hệ điều hành</span></div>
+      </div>
+      <a class="btn" id="dl" href="3RDHub-Vietnam.apk" download="3RDHub-Vietnam.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+        Tải app Android
+      </a>
+      <p class="hint" id="upd">Cài một lần, app tự cập nhật bản mới.</p>
+      <div class="note" id="ios">Bạn đang dùng <b>iPhone</b>. File này chỉ cài được trên điện thoại Android. Người dùng iPhone vui lòng liên hệ quản lý hoặc bộ phận hỗ trợ 3RDHub để được hướng dẫn.</div>
+      <div class="qr" id="qr">
+        <h2 style="margin-top:20px">Quét bằng điện thoại Android</h2>
+        <div id="code"></div>
+      </div>
+    </section>
+
+    <h2>Cách cài đặt</h2>
+    <div class="box">
+      <div class="row"><span class="num">1</span><div><p>Bấm <b>Tải app Android</b> ở trên.</p><small>Nếu trình duyệt hỏi "Vẫn tải xuống?", chọn Tải xuống.</small></div></div>
+      <div class="row"><span class="num">2</span><div><p>Mở file <b>3RDHub-Vietnam.apk</b> vừa tải.</p><small>Ở thanh thông báo, hoặc trong ứng dụng Tệp → Tải xuống.</small></div></div>
+      <div class="row"><span class="num">3</span><div><p>Cho phép <b>cài ứng dụng không rõ nguồn gốc</b> nếu máy hỏi.</p><small>Cài đặt → bật "Cho phép từ nguồn này" cho trình duyệt, rồi quay lại.</small></div></div>
+      <div class="row"><span class="num">4</span><div><p>Bấm <b>Cài đặt</b>, mở app và đăng nhập.</p><small>Đã cài bản cũ thì cứ cài đè, dữ liệu đăng nhập vẫn giữ.</small></div></div>
+    </div>
+
+    <h2>Trong app có gì</h2>
+    <div class="feat">
+      <div><b>Chiến dịch</b>Xem offer, tạo link và chia sẻ qua Zalo.</div>
+      <div><b>Đơn hàng</b>Theo dõi đơn và trạng thái duyệt.</div>
+      <div><b>Ví hoa hồng</b>Xem số dư và rút tiền nhanh.</div>
+      <div><b>Trợ lý AI</b>Gợi ý offer, lên kế hoạch ra đơn.</div>
+    </div>
+  </main>
+
+  <footer>© 3RDHub Vietnam · Mạng lưới tiếp thị liên kết<br>File được phát hành trực tiếp bởi 3RDHub, không qua Google Play.</footer>
+
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || ios;
+      if (ios) document.getElementById("ios").classList.add("on");
+      // Máy tính: hiện mã QR của trang này để quét bằng điện thoại Android.
+      if (!mobile) {
+        document.getElementById("qr").classList.add("on");
+        var s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.onload = function () { new QRCode(document.getElementById("code"), { text: location.href.split("#")[0], width: 180, height: 180, colorDark: "#0B2A6F", colorLight: "#ffffff" }); };
+        document.head.appendChild(s);
+      }
+      // Phiên bản và dung lượng: info.json do sync.sh ghi mỗi khi có APK mới.
+      fetch("info.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (i) {
+        if (!i) return;
+        if (i.tag) document.getElementById("ver").textContent = "Bản " + String(i.tag).replace(/^android-/, "");
+        if (i.size) document.getElementById("size").textContent = Math.round(i.size / 1048576) + " MB";
+        if (i.date) document.getElementById("upd").textContent = "Cập nhật " + new Date(i.date).toLocaleDateString("vi-VN") + " · cài một lần, app tự cập nhật bản mới.";
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>
