@@ -7,8 +7,8 @@ import { Ionicons } from "@expo/vector-icons"
 import { LinearGradient } from "expo-linear-gradient"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { QuickPrefs } from "../src/quickprefs"
-import { useAuth } from "../src/auth"
-import { bioCredentials, bioEnabled, bioInfo, enableBio, type Bio } from "../src/biometric"
+import { lastEmail, session, useAuth } from "../src/auth"
+import { bioCredentials, bioEnabled, bioInfo, confirmBio, enableBio, type Bio } from "../src/biometric"
 import { openPrivacy, openTerms } from "../src/links"
 import { tap } from "../src/chrome"
 import { BrandLogo } from "../src/brand"
@@ -42,6 +42,9 @@ export default function Login() {
   const [busy, setBusy] = useState<"" | "pass" | "bio" | Provider>("")
   const [error, setError] = useState("")
   const [providers, setProviders] = useState<Provider[]>([])
+  const [expired] = useState(session.expired)
+  // Đã bấm nút Face ID khi chưa bật: lần đăng nhập mật khẩu này bật luôn (vẫn hỏi Face ID để xác nhận chủ máy).
+  const [wantBio, setWantBio] = useState(false)
   const rise = useRef(new Animated.Value(40)).current
   const fade = useRef(new Animated.Value(0)).current
 
@@ -51,6 +54,8 @@ export default function Login() {
     void (async () => {
       const b = await bioInfo(), on = b.available && (await bioEnabled())
       setBio(b); setBioOn(on)
+      const mail = session.email || (await lastEmail())
+      if (mail) setEmail((v) => v || mail)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rise, fade])
@@ -64,9 +69,19 @@ export default function Login() {
       if (!r.done) { setEmail(c.email); setTicket(r.ticket) }
     } catch (e) { setError(e instanceof Error ? `${e.message}. Hãy đăng nhập bằng mật khẩu (có thể mật khẩu đã đổi).` : "Đăng nhập không được") } finally { setBusy("") }
   }
+  // Nút Face ID luôn có trên màn đăng nhập (owner, 2026-12-04: "icon login bằng Face ID không có, trống trơn").
+  // Chưa bật thì giải thích và bật ngay sau lần đăng nhập mật khẩu này. Không bao giờ tự hỏi Face ID khi chưa bấm.
+  const bioTap = () => {
+    tap()
+    if (bioOn) { void withBio(); return }
+    if (!bio?.available) { Alert.alert("Chưa dùng được Face ID / vân tay", "Máy chưa cài Face ID hoặc vân tay. Vào Cài đặt của điện thoại để thêm, rồi mở lại app."); return }
+    setWantBio(true)
+    Alert.alert(`Bật đăng nhập bằng ${bio.label}`, `Đăng nhập bằng email và mật khẩu một lần nữa. App sẽ lưu lại để lần sau chỉ cần ${bio.label}.`)
+  }
   // Đăng nhập bằng mật khẩu xong: mời bật Face ID / vân tay cho lần sau.
   const offerBio = (mail: string, pw: string) => {
     if (!bio?.available || bioOn) return
+    if (wantBio) { void confirmBio().then((ok) => { if (ok) void enableBio(mail, pw) }); return }
     Alert.alert(`Đăng nhập nhanh bằng ${bio.label}?`, `Lần sau chỉ cần ${bio.label}, không phải gõ mật khẩu.`, [
       { text: "Để sau", style: "cancel" },
       { text: "Bật", onPress: () => void enableBio(mail, pw) },
@@ -105,6 +120,7 @@ export default function Login() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: H * 0.24, paddingHorizontal: 20, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
           <Animated.View style={[s.card, { opacity: fade, transform: [{ translateY: rise }] }]}>
             <BrandLogo width={230} height={44} style={{ alignSelf: "center", marginBottom: 6 }} />
+            {expired && !ticket ? <View style={[s.err, { backgroundColor: t.navySoft }]}><Ionicons name="time-outline" size={16} color={t.navy} /><Text style={{ color: t.navy, flex: 1, fontSize: 13 }}>Phiên đăng nhập đã hết hạn do lâu không dùng. Đăng nhập lại{bioOn && bio ? ` bằng ${bio.label}` : ""} để tiếp tục.</Text></View> : null}
             {ticket ? (
               <>
                 <Text style={{ color: t.sub, textAlign: "center" }}>Nhập mã xác thực 2 bước (hoặc mã khôi phục).</Text>
@@ -122,13 +138,16 @@ export default function Login() {
               </>
             )}
             {error ? <View style={s.err}><Ionicons name="alert-circle" size={16} color={t.bad} /><Text style={{ color: t.bad, flex: 1 }}>{error}</Text></View> : null}
-            <Button label={ticket ? "Xác nhận" : "Đăng nhập"} onPress={submit} busy={busy === "pass"} disabled={!!busy || (ticket ? !code : !email || !password)} />
-            {!ticket && bioOn && bio ? (
-              <Pressable onPress={() => { tap(); void withBio() }} disabled={!!busy} style={({ pressed }) => [s.prov, { borderColor: t.navy }, pressed && { backgroundColor: t.navySoft }]}>
-                {busy === "bio" ? <ActivityIndicator color={t.navy} /> : <Ionicons name={bio.icon} size={20} color={t.navy} />}
-                <Text style={{ fontWeight: "800", color: t.navy }}>Đăng nhập bằng {bio.label}</Text>
-              </Pressable>
-            ) : null}
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 1 }}><Button label={ticket ? "Xác nhận" : "Đăng nhập"} onPress={submit} busy={busy === "pass"} disabled={!!busy || (ticket ? !code : !email || !password)} /></View>
+              {!ticket && Platform.OS !== "web" ? (
+                <Pressable onPress={bioTap} disabled={!!busy} accessibilityLabel={`Đăng nhập bằng ${bio?.label ?? "Face ID"}`} style={({ pressed }) => [s.bio, bioOn && { backgroundColor: t.navySoft, borderColor: t.navy }, pressed && { opacity: 0.7 }]}>
+                  {busy === "bio" ? <ActivityIndicator color={t.navy} /> : <Ionicons name={bio?.icon ?? (Platform.OS === "ios" ? "scan-outline" : "finger-print-outline")} size={26} color={t.navy} />}
+                </Pressable>
+              ) : null}
+            </View>
+            {!ticket && bioOn && bio ? <Text style={{ color: t.sub, fontSize: 12, textAlign: "center", marginTop: -4 }}>Bấm biểu tượng {bio.label} để đăng nhập nhanh</Text> : null}
+            {!ticket && wantBio && !bioOn ? <Text style={{ color: t.navy, fontSize: 12, textAlign: "center", marginTop: -4 }}>Đăng nhập bằng mật khẩu, app sẽ bật {bio?.label ?? "Face ID"} cho lần sau.</Text> : null}
             {ticket ? <Pressable onPress={() => { setTicket(""); setCode("") }}><Text style={[s.link, { textAlign: "center" }]}>Quay lại</Text></Pressable> : providers.length ? (
               <>
                 <View style={s.or}><View style={s.orLine} /><Text style={{ color: t.sub, fontSize: 12 }}>hoặc</Text><View style={s.orLine} /></View>
@@ -161,5 +180,6 @@ const s = sheet(() => StyleSheet.create({
   err: { flexDirection: "row", gap: 6, alignItems: "center", backgroundColor: t.badSoft, borderRadius: 10, padding: 10 },
   or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 2 },
   orLine: { flex: 1, height: 1, backgroundColor: t.line },
+  bio: { width: 54, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: 1.5, borderColor: t.line, backgroundColor: t.bg },
   prov: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: t.line, borderRadius: 14, paddingVertical: 13 },
 }))

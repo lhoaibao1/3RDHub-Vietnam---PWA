@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query"
 import { abs, api } from "../../src/api"
 import { useAuth } from "../../src/auth"
 import { BrandLogo } from "../../src/brand"
-import { useCampaigns, useCan, useKycAdmin, useLost, useMe, useMembers, useUnread } from "../../src/hooks"
+import { useAiStatus, useCampaigns, useCan, useKycAdmin, useLost, useMe, useMembers, useUnread } from "../../src/hooks"
 import { Glass, tap, useOwnScroll } from "../../src/chrome"
 import { PromoPopup } from "../../src/promo"
 import { compact, num, vnd, when } from "../../src/format"
@@ -53,6 +53,7 @@ export default function Home() {
   const camps = useCampaigns()
   const members = useMembers()
   const me = useMe()
+  const ai = useAiStatus()
   const can = useCan()
   const lost = useLost()
   const kyc = useKycAdmin()
@@ -137,12 +138,14 @@ export default function Home() {
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {[
+            { icon: "sparkles", label: "Trợ lý AI", to: "/ai", on: !!(ai.data?.enabled && ai.data?.configured) },
             { icon: "link", label: "Link của tôi", to: "/links", on: true },
             { icon: "person-add", label: "Mời CTV", to: "/referral", on: !!me.data?.can_refer },
             { icon: "analytics", label: "Báo cáo click", to: "/clicks", on: can("clicks.read") },
             { icon: "alert-circle", label: "Đơn thất lạc", to: "/lost", on: lost.on },
             { icon: "people", label: "Thành viên", to: "/members", on: members.on },
             { icon: "shield-checkmark", label: "Duyệt định danh", to: "/kyc", on: kyc.on, badge: kyc.data?.filter((x) => x.kyc.status === "pending").length },
+            { icon: "key", label: "Phân quyền", to: "/permissions", on: can("rbac.manage") },
             { icon: "wallet", label: "Rút tiền", to: "/(tabs)/wallet", on: true },
             { icon: "megaphone", label: "Chiến dịch", to: "/(tabs)/campaigns", on: true },
             { icon: "headset", label: "Hỗ trợ", to: "zalo", on: true },

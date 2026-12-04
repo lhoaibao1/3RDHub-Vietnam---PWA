@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 import { Image } from "expo-image"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api, img } from "../../src/api"
-import { KYC_STATE, useKycAdmin } from "../../src/hooks"
+import { KYC_STATE, kycImage, LIVENESS, useKycAdmin } from "../../src/hooks"
 import { Button, Empty, Loading, t } from "../../src/ui"
 import { TopBar, tap } from "../../src/chrome"
 import { Chip2, Hero, InfoGroup, InfoRow } from "../../src/detail"
@@ -14,7 +14,7 @@ import { Text } from "../../src/text"
 import { unix } from "./index"
 import { prompt } from "../../src/prompt"
 
-const SIDES = [["front", "Mặt trước"], ["back", "Mặt sau"], ["portrait", "Chân dung"]] as const
+const SIDES: [string, string][] = [["front", "Mặt trước"], ["back", "Mặt sau"], ["portrait", "Chân dung"]]
 
 export default function KycDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -22,6 +22,12 @@ export default function KycDetail() {
   const qc = useQueryClient()
   const q = useKycAdmin()
   const [zoom, setZoom] = useState("")
+  // Yêu cầu định danh lại (giống web): POST /tenant/kyc/{user}/request {note}; lần tới thành viên phải làm lại eKYC.
+  const redo = useMutation({
+    mutationFn: (note: string) => api(`/api/v1/tenant/kyc/${id}/request`, { method: "POST", body: { note } }),
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["kyc-admin"] }); void qc.invalidateQueries({ queryKey: ["members"] }); Alert.alert("Đã yêu cầu định danh lại") },
+    onError: (e: Error) => Alert.alert("Chưa lưu được", e.message),
+  })
   const review = useMutation({
     mutationFn: (v: { decision: "approved" | "rejected"; note: string }) => api(`/api/v1/tenant/kyc/${id}/review`, { method: "POST", body: v }),
     onSuccess: async (_d, v) => { await qc.invalidateQueries({ queryKey: ["kyc-admin"] }); void qc.invalidateQueries({ queryKey: ["members"] }); Alert.alert(v.decision === "approved" ? "Đã duyệt định danh" : "Đã từ chối"); router.back() },
@@ -31,7 +37,11 @@ export default function KycDetail() {
   const x = q.data?.find((r) => r.kyc.user_id === id)
   if (!x) return <View style={{ flex: 1 }}><TopBar title="Hồ sơ định danh" /><Empty text="Không tìm thấy hồ sơ này." icon="id-card-outline" /></View>
   const k = x.kyc, st = KYC_STATE[k.status] ?? KYC_STATE.none!
-  const src = (side: string) => img(`/api/v1/tenant/kyc/${id}/${side}`)
+  const src = (side: string) => img(kycImage(id, side, k.submitted_at))
+  // Ảnh: CCCD 2 mặt, chân dung, rồi các ảnh lúc làm động tác xác thực khuôn mặt (quay trái / phải…).
+  const shots: [string, string][] = [...SIDES, ...(k.liveness ?? []).flatMap((l, i): [string, string][] => (l.photo ? [[`step_${i}`, `${LIVENESS[l.action] ?? l.action}${l.at_ms ? ` · ${(l.at_ms / 1000).toFixed(1)}s` : ""}`]] : []))]
+  const zi = shots.findIndex(([sd]) => sd === zoom)
+  const askRedo = () => void prompt({ title: "Yêu cầu định danh lại", message: "Ghi lý do (vd: ảnh mặt trước bị lóa, chụp lại giúp):", ok: "Gửi yêu cầu" }).then((note) => { if (note !== null) redo.mutate(note.trim()) })
   const approve = () => Alert.alert("Duyệt định danh", `Xác nhận giấy tờ của ${k.full_name || x.display_name} hợp lệ?`, [{ text: "Hủy", style: "cancel" }, { text: "Duyệt", onPress: () => review.mutate({ decision: "approved", note: "" }) }])
   const reject = () => void prompt({ title: "Từ chối định danh", message: "Ghi lý do để thành viên biết cần làm lại gì:", ok: "Từ chối" }).then((note) => { if (note === null) return; if (note.trim()) review.mutate({ decision: "rejected", note: note.trim() }); else Alert.alert("Cần ghi lý do từ chối") })
   return (
@@ -48,9 +58,9 @@ export default function KycDetail() {
         </Hero>
         {k.note ? <Notice tone={k.status === "rejected" ? "bad" : "warn"} text={`Ghi chú: ${k.note}`} /> : null}
         <View style={{ gap: 8 }}>
-          <Text style={{ color: t.sub, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6, marginLeft: 6 }}>Ảnh giấy tờ (chạm để phóng to)</Text>
+          <Text style={{ color: t.sub, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6, marginLeft: 6 }}>Ảnh giấy tờ & khuôn mặt ({shots.length}) · chạm để phóng to</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-            {SIDES.map(([side, label]) => (
+            {shots.map(([side, label]) => (
               <Pressable key={side} onPress={() => { tap(); setZoom(side) }} style={{ gap: 4 }}>
                 <Image source={src(side)} style={{ width: 220, height: 140, borderRadius: 14, backgroundColor: t.line }} contentFit="cover" transition={150} />
                 <Text style={{ color: t.sub, fontSize: 12, textAlign: "center" }}>{label}</Text>
@@ -71,6 +81,8 @@ export default function KycDetail() {
           <InfoRow icon="globe-outline" color="#6B7280" label="IP" value={k.ip} />
           {k.reviewed_at ? <InfoRow icon="checkmark-done-outline" color="#15803D" label="Đã xét lúc" value={unix(k.reviewed_at)} /> : null}
         </InfoGroup>
+        {k.status !== "requested" && k.status !== "none" ? <Button label="Yêu cầu định danh lại" icon="refresh-outline" kind="ghost" busy={redo.isPending} onPress={askRedo} /> : null}
+        <Text style={{ color: t.sub, fontSize: 12, lineHeight: 17, marginHorizontal: 6 }}>Yêu cầu định danh lại: lần tới thành viên mở app sẽ phải làm lại eKYC. Miễn định danh làm ở màn Thành viên.</Text>
       </ScrollView>
       {k.status === "pending" ? (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, padding: 16, paddingBottom: 28, backgroundColor: t.card, borderTopWidth: 1, borderTopColor: t.line }}>
@@ -80,8 +92,13 @@ export default function KycDetail() {
       ) : null}
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom("")}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center" }} onPress={() => setZoom("")}>
-          {zoom ? <Image source={src(zoom)} style={{ width: "100%", height: "80%" }} contentFit="contain" /> : null}
-          <Text style={{ color: "#fff", textAlign: "center", marginTop: 12 }}>Chạm để đóng</Text>
+          {zoom ? <Image source={src(zoom)} style={{ width: "100%", height: "74%" }} contentFit="contain" /> : null}
+          <Text style={{ color: "#fff", textAlign: "center", marginTop: 12, fontWeight: "700" }}>{shots[zi]?.[1]} · {zi + 1}/{shots.length}</Text>
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: 14, marginTop: 14 }}>
+            <Pressable onPress={() => setZoom(shots[(zi - 1 + shots.length) % shots.length]![0])} style={{ paddingVertical: 10, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.16)" }}><Text style={{ color: "#fff", fontWeight: "700" }}>‹ Trước</Text></Pressable>
+            <Pressable onPress={() => setZoom("")} style={{ paddingVertical: 10, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.16)" }}><Text style={{ color: "#fff", fontWeight: "700" }}>Đóng</Text></Pressable>
+            <Pressable onPress={() => setZoom(shots[(zi + 1) % shots.length]![0])} style={{ paddingVertical: 10, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.16)" }}><Text style={{ color: "#fff", fontWeight: "700" }}>Sau ›</Text></Pressable>
+          </View>
         </Pressable>
       </Modal>
     </View>

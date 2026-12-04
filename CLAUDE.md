@@ -122,6 +122,16 @@ asks for "đẩy prod iOS".
 - **Contract** — `app/contract.tsx` signs the service contract in the app through the web e-contract API (handoff →
   `/econtract/open` → `X-Contract-Token` → OTP by email → sign). Lost-order tickets show and upload images through
   `src/photos.tsx`.
+- **Session** — the server ends a session after the tenant's "Thời hạn đăng nhập" (web Cài đặt; default 30 min idle,
+  12 h max), which users see as "login tự văng". `src/auth.tsx`: a 401 is re-checked with `/auth/me` before signing out;
+  a network error at start keeps the token (cached user in `hub_me`); `session.expired` makes the login screen explain
+  it and prefill the email. 401s on calls with `X-KYC-Token` / `X-Contract-Token` never sign out. The login screen
+  always shows a Face ID / fingerprint button (native); if not enabled yet, tapping it enables it on that password login.
+- **Admin screens (owner, 2026-12-04)** — same APIs as the web: AI assistant Ember `app/ai.tsx` (`/tenant/ai/*`, read
+  as JSON or a buffered SSE stream; no voice), permissions `app/permissions.tsx` (rbac.manage), member edit
+  `app/members/edit.tsx` (PUT `/publishers/{id}` with the web's exact keys, `leads` resent) and the "Quản trị" group in
+  `app/members/[id].tsx` (resend mail, reset link, 2FA reset, KYC exempt, lock, delete), lost-order actions
+  (PUT `/lost-orders/{id}` {status, note}), KYC re-request and liveness photos (`kycImage()` adds `?t=submitted_at`).
 - **Cross-platform traps** — `Alert.prompt` is iOS-only: use `prompt()` from `src/prompt.tsx`. Persist small
   values through `store` from `src/api.ts` (SecureStore natively, localStorage on web).
 

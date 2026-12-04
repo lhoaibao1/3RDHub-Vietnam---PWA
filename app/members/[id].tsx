@@ -1,8 +1,13 @@
-import { Linking, ScrollView, View } from "react-native"
+import { Alert, Linking, ScrollView, View } from "react-native"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import * as Clipboard from "expo-clipboard"
+import { api } from "../../src/api"
+import { prompt } from "../../src/prompt"
+import { share } from "../../src/share"
 import { Pressable } from "../../src/press"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
-import { commissionOf, kycOf, memberState, orderCode, orderStatus, useCampaigns, useMembers, useOrders } from "../../src/hooks"
+import { commissionOf, kycOf, memberState, orderCode, orderStatus, useCampaigns, useCan, useMembers, useOrders } from "../../src/hooks"
 import { day, num, vnd, vndShort, when } from "../../src/format"
 import { Avatar, Empty, Loading, t } from "../../src/ui"
 import { TopBar, tap } from "../../src/chrome"
@@ -10,9 +15,70 @@ import { Chip2, Hero, InfoGroup, InfoRow, StatBar } from "../../src/detail"
 import { Text } from "../../src/text"
 import { shadow } from "../../src/theme"
 
+// Thao tác quản trị trên một thành viên (owner, 2026-12-04), cùng API với bản web, chỉ hiện khi có quyền publishers.manage:
+// sửa hồ sơ / vai trò (màn /members/edit), gửi lại email, link đặt lại mật khẩu, tắt 2 lớp, miễn định danh,
+// khoá / mở khoá đăng nhập, xoá. Trạng thái đăng nhập và định danh lấy từ GET /publishers/{id}/profile.
+type Profile = { login?: { user_id?: string; status?: string } | null; kyc?: { status?: string } | null; kyc_exempt?: boolean }
+function AdminActions({ id, name, email }: { id: string; name: string; email?: string }) {
+  const router = useRouter()
+  const qc = useQueryClient()
+  const prof = useQuery({ queryKey: ["publisher-profile", id], queryFn: () => api<{ data: Profile }>(`/api/v1/publishers/${id}/profile`).then((r) => r.data), retry: 0 })
+  const p = prof.data
+  const locked = p?.login?.status === "locked"
+  const refresh = () => Promise.all(["members", "tenant-members", "publisher-profile", "kyc-admin"].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+  const confirm = (title: string, msg: string, ok: string, run: () => Promise<unknown>, danger = false) => Alert.alert(title, msg, [
+    { text: "Hủy", style: "cancel" },
+    { text: ok, style: danger ? "destructive" : "default", onPress: () => void run().catch((e: Error) => Alert.alert("Không thực hiện được", e.message)) },
+  ])
+  const SENT: Record<string, string> = { verify: "Đã gửi lại email xác nhận đăng ký", welcome: "Đã gửi lại email tài khoản kèm mật khẩu đầu tiên mới", set_password: "Đã gửi email đặt lại mật khẩu" }
+  const resend = () => confirm("Gửi lại email", `Gửi lại email cho ${email || name}?`, "Gửi lại", async () => {
+    const r = await api<{ data: { sent?: string; email?: string } }>(`/api/v1/publishers/${id}/resend-mail`, { method: "POST", body: {} })
+    Alert.alert(SENT[r.data.sent ?? ""] ?? "Đã gửi email", r.data.email)
+  })
+  const resetLink = () => confirm("Link đặt lại mật khẩu", "Chỉ làm khi đã xác minh đúng người (gọi điện, đối chiếu CCCD). Link dùng một lần, hết hạn sau 30 phút; link cũ (nếu có) hết hiệu lực.", "Tạo link", async () => {
+    const r = await api<{ data: { link: string; expires_at?: string } }>(`/api/v1/publishers/${id}/reset-link`, { method: "POST", body: {} })
+    const until = r.data.expires_at ? new Date(r.data.expires_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : ""
+    Alert.alert("Gửi link này cho thành viên", `${r.data.link}\n\nDùng được tới ${until}. Họ mở link và tự đặt mật khẩu mới.`, [
+      { text: "Chép link", onPress: () => void Clipboard.setStringAsync(r.data.link) },
+      { text: "Chia sẻ", onPress: () => void share(`Link đặt lại mật khẩu 3RDHub (dùng một lần, hết hạn lúc ${until}): ${r.data.link}`) },
+    ])
+  })
+  const twofa = () => confirm("Tắt xác thực 2 lớp", "Tắt xác thực 2 lớp của thành viên này và đăng xuất họ khỏi mọi thiết bị? Họ sẽ tự bật lại sau.", "Tắt 2 lớp", async () => {
+    await api(`/api/v1/publishers/${id}/2fa/reset`, { method: "POST", body: {} }); Alert.alert("Đã tắt xác thực 2 lớp của thành viên")
+  }, true)
+  const exempt = (on: boolean) => {
+    const uid = p?.login?.user_id
+    if (!uid) { Alert.alert("Chưa có tài khoản đăng nhập", "Thành viên cần có tài khoản trước khi miễn định danh."); return }
+    const go = (note: string) => api(`/api/v1/tenant/kyc/${uid}/exempt`, { method: "POST", body: { exempt: on, note } }).then(async () => { await refresh(); Alert.alert(on ? "Đã miễn định danh" : "Đã bỏ miễn định danh") })
+    if (!on) { confirm("Bỏ miễn định danh", "Thành viên sẽ phải làm eKYC khi dùng hệ thống.", "Bỏ miễn", () => go("")); return }
+    void prompt({ title: "Miễn định danh", message: "Cho thành viên này dùng hệ thống mà không cần định danh? Có thể bỏ miễn bất cứ lúc nào. Ghi chú (không bắt buộc):", ok: "Miễn định danh" }).then((note) => { if (note !== null) void go(note.trim()).catch((e: Error) => Alert.alert("Không lưu được", e.message)) })
+  }
+  const lock = () => confirm(locked ? "Mở khóa tài khoản" : "Khóa tài khoản", locked ? `Cho ${name} đăng nhập lại?` : `${name} sẽ không đăng nhập được nữa. Dữ liệu, đơn hàng và hoa hồng vẫn giữ nguyên.`, locked ? "Mở khóa" : "Khóa", async () => {
+    await api(`/api/v1/publishers/${id}/access`, { method: "PUT", body: { locked: !locked } }); await refresh(); Alert.alert(locked ? "Đã mở khóa tài khoản" : "Đã khóa tài khoản")
+  }, !locked)
+  const remove = () => confirm("Xóa thành viên", `Xóa hẳn ${name}${email ? ` (${email})` : ""}? Không hoàn tác được. Nếu thành viên đã có đơn hoặc hoa hồng, hãy Khóa thay vì xóa.`, "Xóa", async () => {
+    try { await api(`/api/v1/publishers/${id}`, { method: "DELETE" }) } catch (e) { Alert.alert("Không xóa được", `${e instanceof Error ? e.message : ""}\nHãy dùng Khóa tài khoản thay vì xóa.`); return }
+    await refresh(); Alert.alert("Đã xóa thành viên", email); router.back()
+  }, true)
+  const exempted = !!p?.kyc_exempt, kycApproved = p?.kyc?.status === "approved"
+  return (
+    <InfoGroup title="Quản trị">
+      <InfoRow first icon="create-outline" color={t.navy2} label="Sửa hồ sơ, vai trò, người quản lý" value="Sửa thành viên" onPress={() => { tap(); router.push({ pathname: "/members/edit", params: { id } }) }} />
+      <InfoRow icon="mail-unread-outline" color="#2563EB" label="Thư mời / xác nhận / mật khẩu" value="Gửi lại email" onPress={resend} />
+      <InfoRow icon="key-outline" color="#B45309" label="Dùng một lần, hết hạn sau 30 phút" value="Tạo link đặt lại mật khẩu" onPress={resetLink} />
+      <InfoRow icon="shield-outline" color="#7C3AED" label="Khi thành viên mất máy xác thực" value="Tắt xác thực 2 lớp" onPress={twofa} />
+      {exempted ? <InfoRow icon="id-card-outline" color="#0F766E" label="Đang được miễn định danh" value="Bỏ miễn định danh" onPress={() => exempt(false)} />
+        : !kycApproved ? <InfoRow icon="id-card-outline" color="#0F766E" label="Dùng hệ thống không cần eKYC" value="Miễn định danh" onPress={() => exempt(true)} /> : null}
+      {p?.login ? <InfoRow icon={locked ? "lock-open-outline" : "lock-closed-outline"} color={locked ? t.ok : t.warn} label={locked ? "Tài khoản đang bị khóa" : "Chặn đăng nhập, giữ nguyên dữ liệu"} value={locked ? "Mở khóa tài khoản" : "Khóa tài khoản"} onPress={lock} /> : null}
+      <InfoRow icon="trash-outline" color={t.bad} label="Không hoàn tác được" value="Xóa thành viên" valueColor={t.bad} onPress={remove} />
+    </InfoGroup>
+  )
+}
+
 export default function MemberDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
+  const can = useCan()
   const q = useMembers()
   const orders = useOrders()
   const camps = useCampaigns()
@@ -54,6 +120,7 @@ export default function MemberDetail() {
           <InfoRow icon="call-outline" color="#15803D" label="Số điện thoại" value={m.phone} copy={!!m.phone} />
           {m.created_at ? <InfoRow icon="calendar-outline" color="#6B7280" label="Ngày tham gia" value={day(m.created_at)} /> : null}
         </InfoGroup>
+        {can("publishers.manage") ? <AdminActions id={m.id} name={m.name} email={m.email} /> : null}
         <InfoGroup title="Tuyến quản lý">
           <InfoRow first icon="people-outline" color="#0F766E" label="Nhóm" value={m.team} />
           <InfoRow icon="map-outline" color="#B45309" label="Khu vực" value={m.region} />

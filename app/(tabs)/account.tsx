@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useAuth } from "../../src/auth"
 import { api, API_URL } from "../../src/api"
 import { BrandLogo } from "../../src/brand"
-import { commissionOf, KYC_STATE, useCan, useKycAdmin, useLost, useMe, useMembers, useOrders, useUnread } from "../../src/hooks"
+import { commissionOf, KYC_STATE, useAiStatus, useCan, useKycAdmin, useLost, useMe, useMembers, useOrders, useUnread } from "../../src/hooks"
 import { num, vndShort } from "../../src/format"
 import { Avatar, t } from "../../src/ui"
 import { GlassButton, tap, useOwnScroll } from "../../src/chrome"
@@ -52,6 +52,7 @@ export default function Account() {
   const insets = useSafeAreaInsets()
   const { user, logout } = useAuth()
   const me = useMe()
+  const ai = useAiStatus()
   const unread = useUnread()
   const members = useMembers()
   const can = useCan()
@@ -109,6 +110,7 @@ export default function Account() {
         ]} />
         <Group title="Kinh doanh" items={[
           { icon: "link", color: t.gold, label: "Link giới thiệu của tôi", onPress: () => router.push("/links") },
+          ...(ai.data?.enabled && ai.data?.configured ? [{ icon: "sparkles" as const, color: t.gold, label: "Trợ lý AI", onPress: () => router.push("/ai") }] : []),
           ...(me.data?.can_refer ? [{ icon: "person-add" as const, color: "#2563EB", label: "Mời CTV (link đăng ký)", onPress: () => router.push("/referral") }] : []),
           ...(can("publishers.manage") ? [{ icon: "person-add-outline" as const, color: "#DB2777", label: "Thêm thành viên", onPress: () => router.push("/members/new") }] : []),
           { icon: "receipt", color: "#0F766E", label: "Đơn hàng", onPress: () => router.push("/(tabs)/orders") },
@@ -116,6 +118,7 @@ export default function Account() {
           ...(lost.on ? [{ icon: "alert-circle" as const, color: "#B45309", label: "Báo đơn thất lạc", value: lost.data?.length ? `${lost.data.length} phiếu` : "", onPress: () => router.push("/lost") }] : []),
           ...(members.on ? [{ icon: "people" as const, color: "#DB2777", label: "Thành viên", value: members.data ? `${members.data.length} người` : "", onPress: () => router.push("/members") }] : []),
           ...(kyc.on ? [{ icon: "shield-checkmark" as const, color: "#15803D", label: "Duyệt định danh", badge: pendingKyc, onPress: () => router.push("/kyc") }] : []),
+          ...(can("rbac.manage") ? [{ icon: "key" as const, color: "#7C3AED", label: "Phân quyền", onPress: () => router.push("/permissions") }] : []),
         ]} />
         {line?.team_lead_name || line?.am_name ? (
           <View style={{ gap: 8 }}>

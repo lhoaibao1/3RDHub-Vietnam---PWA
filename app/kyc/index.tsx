@@ -3,7 +3,9 @@ import { FlatList, ScrollView, StyleSheet, View } from "react-native"
 import { Pressable } from "../../src/press"
 import { useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
-import { KYC_STATE, useKycAdmin } from "../../src/hooks"
+import { KYC_STATE, kycImage, useKycAdmin } from "../../src/hooks"
+import { Image } from "expo-image"
+import { img } from "../../src/api"
 import { num, when } from "../../src/format"
 import { Avatar, Empty, ErrorBox, Loading, t, PullRefresh } from "../../src/ui"
 import { Glass, Pager, TopBar, tap, usePager } from "../../src/chrome"
@@ -23,7 +25,7 @@ export default function KycList() {
     return (q.data ?? []).filter((x) => !k || [x.display_name, x.kyc.full_name, x.email, x.rd_code, x.kyc.id_number].some((v) => (v ?? "").toLowerCase().includes(k)))
   }, [q.data, term])
   const counts = useMemo(() => base.reduce<Record<string, number>>((a, x) => ((a[x.kyc.status] = (a[x.kyc.status] ?? 0) + 1), a), {}), [base])
-  const rows = useMemo(() => base.filter((x) => !status || x.kyc.status === status), [base, status])
+  const rows = useMemo(() => base.filter((x) => !status || x.kyc.status === status).sort((a, b) => (b.kyc.submitted_at || 0) - (a.kyc.submitted_at || 0)), [base, status])
   const pg = usePager(rows, 20, `${term}|${status}`)
   if (!q.on) return <View style={{ flex: 1 }}><TopBar title="Duyệt định danh" /><Empty text="Chỉ Admin và Sale Admin duyệt định danh." icon="lock-closed-outline" /></View>
   if (q.isPending) return <View style={{ flex: 1 }}><TopBar title="Duyệt định danh" /><Loading /></View>
@@ -53,7 +55,7 @@ export default function KycList() {
           const st = KYC_STATE[x.kyc.status] ?? KYC_STATE.none!
           return (
             <Pressable onPress={() => { tap(); router.push(`/kyc/${x.kyc.user_id}`) }} style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}>
-              <Avatar name={x.kyc.full_name || x.display_name} size={44} />
+              {x.kyc.submitted_at ? <Image source={img(kycImage(x.kyc.user_id, "portrait", x.kyc.submitted_at))} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: t.line }} contentFit="cover" /> : <Avatar name={x.kyc.full_name || x.display_name} size={44} />}
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontWeight: "700", color: t.text }} numberOfLines={1}>{x.kyc.full_name || x.display_name || x.email}</Text>
                 <Text style={{ color: t.sub, fontSize: 12 }} numberOfLines={1}>{[x.rd_code, x.email].filter(Boolean).join(" · ")}</Text>

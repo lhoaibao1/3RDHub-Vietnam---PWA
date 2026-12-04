@@ -96,7 +96,7 @@ export function useLost() {
 
 // ---- Duyệt định danh (GET /tenant/kyc, chỉ Admin / Sale Admin: quyền publishers.manage + phạm vi cả đơn vị) ----
 export type KycRow = {
-  kyc: { user_id: string; status: string; id_number?: string; old_id_number?: string; full_name?: string; date_of_birth?: string; gender?: string; address?: string; issue_date?: string; issue_place?: string; note?: string; submitted_at?: number; reviewed_at?: number; device?: string; ip?: string }
+  kyc: { user_id: string; status: string; id_number?: string; old_id_number?: string; full_name?: string; date_of_birth?: string; gender?: string; address?: string; issue_date?: string; issue_place?: string; note?: string; submitted_at?: number; reviewed_at?: number; device?: string; ip?: string; liveness?: { action: string; at_ms?: number; photo?: boolean }[] }
   email?: string; display_name?: string; rd_code?: string; uid_code?: string
 }
 export const KYC_STATE: Record<string, { label: string; color: string; soft: string }> = {
@@ -106,8 +106,16 @@ export const KYC_STATE: Record<string, { label: string; color: string; soft: str
   requested: { label: "Yêu cầu làm lại", color: "#2563EB", soft: "#E3ECFD" },
   none: { label: "Chưa gửi", color: "#6B7280", soft: "#EEF0F5" },
 }
+/** Tên các động tác xác thực khuôn mặt (giống web). */
+export const LIVENESS: Record<string, string> = { left: "Quay mặt sang trái", right: "Quay mặt sang phải", up: "Ngẩng mặt lên", down: "Cúi mặt xuống", blink: "Nháy mắt", smile: "Cười tươi", mouth: "Há miệng" }
+/** Ảnh định danh: thêm ?t=submitted_at như web, để hồ sơ gửi lại không hiện ảnh cũ trong bộ nhớ đệm. */
+export const kycImage = (userId: string, side: string, submitted?: number) => `/api/v1/tenant/kyc/${userId}/${side}?t=${submitted ?? 0}`
 export function useKycAdmin() {
   const can = useCan(), me = useMe()
   const on = can("publishers.manage") && me.data?.scope === "TENANT"
   return { on, ...useQuery({ queryKey: ["kyc-admin"], queryFn: () => api<{ data: KycRow[] }>("/api/v1/tenant/kyc").then((r) => r.data ?? []), enabled: on }) }
 }
+
+// ---- Trợ lý AI "Ember" (GET /tenant/ai/status: đơn vị đã bật và cấu hình AI chưa) ----
+export type AiStatus = { enabled?: boolean; configured?: boolean; persona?: { name?: string; greeting?: string } }
+export const useAiStatus = () => useQuery({ queryKey: ["ai-status"], queryFn: () => api<{ data: AiStatus }>("/api/v1/tenant/ai/status").then((r) => r.data), staleTime: 5 * 60_000, retry: 0 })

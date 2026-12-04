@@ -18,6 +18,9 @@ export const store = SecureStore
 let token: string | null = null
 let tenantId: string | null = null
 let onUnauthorized: () => void = () => {}
+// Màn eKYC / ký hợp đồng gọi API bằng token riêng (X-KYC-Token / X-Contract-Token): token đó hết hạn trả 401 nhưng
+// phiên đăng nhập vẫn còn, nên không được đăng xuất người dùng.
+const OWN_TOKEN = /^x-(kyc|contract)-token$/i
 export const setTenant = (id: string | null) => { tenantId = id }
 
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn }
@@ -52,10 +55,17 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; fo
   }
   const payload = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } } & T
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith("/api/v1/auth/")) onUnauthorized()
+    if (res.status === 401 && token && !path.startsWith("/api/v1/auth/") && !Object.keys(init.headers ?? {}).some((h) => OWN_TOKEN.test(h))) onUnauthorized()
     throw new ApiError(res.status, payload.error?.code ?? "error", payload.error?.message ?? res.statusText)
   }
   return payload
 }
 export const api = <T,>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) => call<T>(path, init)
+/** Gọi API và trả về Response gốc (đã gắn token): dùng cho câu trả lời dạng luồng (text/event-stream) của trợ lý AI. */
+export async function raw(path: string, body: unknown): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "X-Client": "zalo" }
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (tenantId) headers["X-Tenant-ID"] = tenantId
+  try { return await fetch(`${API_URL}${path}`, { method: "POST", headers, body: JSON.stringify(body) }) } catch { throw new ApiError(0, "network", "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.") }
+}
 export const upload = <T,>(path: string, form: FormData, headers?: Record<string, string>) => call<T>(path, { method: "POST", form, headers })
